@@ -1,0 +1,965 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Solana Mini Lottery - 社区驱动的链上彩票项目</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
+    }
+    body {
+      background: linear-gradient(135deg, #0f0f1b 0%, #1a1a2e 50%, #16213e 100%);
+      background-size: 400% 400%;
+      animation: gradientShift 15s ease infinite;
+      color: white;
+      overflow-x: hidden;
+      position: relative;
+    }
+    
+    /* 动态渐变背景动画 */
+    @keyframes gradientShift {
+      0% {
+        background-position: 0% 50%;
+      }
+      50% {
+        background-position: 100% 50%;
+      }
+      100% {
+        background-position: 0% 50%;
+      }
+    }
+    .page {
+      min-height: 100vh;
+      padding: 40px 20px;
+      display: none;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      max-width: 900px;
+      margin: 0 auto;
+      position: relative;
+    }
+    .page.active {
+      display: flex;
+      animation: slideIn 0.8s ease;
+    }
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateX(30px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+    @keyframes float {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-10px); }
+    }
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.05); }
+    }
+    h1 {
+      font-size: 3rem;
+      margin-bottom: 20px;
+      background: linear-gradient(90deg, #9945FF, #14F195, #00D4FF);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      animation: pulse 3s infinite;
+    }
+    h2 {
+      font-size: 2.2rem;
+      margin: 20px 0;
+      color: #14F195;
+      text-shadow: 0 0 20px rgba(20, 241, 149, 0.3);
+    }
+    .subtitle {
+      font-size: 1.3rem;
+      color: #00D4FF;
+      margin-bottom: 30px;
+      font-weight: 300;
+    }
+    p {
+      font-size: 1.1rem;
+      line-height: 1.8;
+      margin: 15px 0;
+      color: #e0e0ff;
+    }
+    .highlight {
+      color: #14F195;
+      font-weight: bold;
+      text-shadow: 0 0 10px rgba(20, 241, 149, 0.5);
+    }
+    .problem {
+      color: #FF6B6B;
+      font-weight: bold;
+    }
+    .solution {
+      color: #14F195;
+      font-weight: bold;
+    }
+    .btn {
+      margin: 15px 10px;
+      padding: 15px 30px;
+      background: linear-gradient(45deg, #9945FF, #14F195);
+      border: none;
+      border-radius: 50px;
+      color: white;
+      font-size: 1.1rem;
+      cursor: pointer;
+      transition: all 0.3s;
+      box-shadow: 0 5px 15px rgba(153, 69, 255, 0.3);
+    }
+    .btn:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 8px 25px rgba(153, 69, 255, 0.5);
+    }
+    .feature-box {
+      background: rgba(255,255,255,0.08);
+      padding: 20px;
+      margin: 15px 0;
+      border-radius: 15px;
+      width: 90%;
+      text-align: left;
+      border: 1px solid rgba(20, 241, 149, 0.2);
+      backdrop-filter: blur(10px);
+      transition: all 0.3s;
+    }
+    .feature-box:hover {
+      transform: translateY(-5px);
+      border-color: rgba(20, 241, 149, 0.5);
+      box-shadow: 0 10px 30px rgba(20, 241, 149, 0.1);
+    }
+    .flow-step {
+      background: linear-gradient(135deg, rgba(153, 69, 255, 0.1), rgba(20, 241, 149, 0.1));
+      padding: 20px;
+      margin: 10px 0;
+      border-radius: 15px;
+      width: 85%;
+      border-left: 4px solid #14F195;
+      position: relative;
+      animation: float 3s ease-in-out infinite;
+    }
+    .flow-step:nth-child(even) {
+      animation-delay: 1.5s;
+    }
+    
+    /* VRF 流程图样式 */
+    .vrf-section {
+      margin: 25px 0;
+      padding: 20px;
+      background: rgba(0, 212, 255, 0.05);
+      border-radius: 15px;
+      border: 1px solid rgba(0, 212, 255, 0.2);
+      backdrop-filter: blur(10px);
+    }
+    .vrf-flow {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin: 20px 0;
+    }
+    .vrf-step {
+      background: linear-gradient(135deg, rgba(0, 212, 255, 0.15), rgba(153, 69, 255, 0.15));
+      padding: 15px;
+      border-radius: 12px;
+      text-align: center;
+      min-width: 140px;
+      border: 1px solid rgba(0, 212, 255, 0.4);
+      transition: all 0.3s;
+      animation: float 4s ease-in-out infinite;
+    }
+    .vrf-step:nth-child(odd) {
+      animation-delay: 0.5s;
+    }
+    .vrf-step:nth-child(even) {
+      animation-delay: 2s;
+    }
+    .vrf-step:hover {
+      transform: translateY(-5px) scale(1.05);
+      box-shadow: 0 10px 25px rgba(0, 212, 255, 0.3);
+      border-color: rgba(0, 212, 255, 0.8);
+    }
+    .vrf-icon {
+      font-size: 2rem;
+      margin-bottom: 10px;
+      display: block;
+      animation: pulse 2s infinite;
+    }
+    .vrf-arrow {
+      color: #00D4FF;
+      font-size: 1.8rem;
+      font-weight: bold;
+      margin: 0 8px;
+      text-shadow: 0 0 10px rgba(0, 212, 255, 0.5);
+      animation: pulse 1.5s infinite;
+    }
+    
+    /* 开奖流程时间线样式 */
+    .lottery-process {
+      margin: 25px 0;
+      padding: 20px;
+      background: rgba(255, 107, 107, 0.05);
+      border-radius: 15px;
+      border: 1px solid rgba(255, 107, 107, 0.2);
+      backdrop-filter: blur(10px);
+    }
+    .process-timeline {
+      position: relative;
+      margin: 20px 0;
+    }
+    .timeline-item {
+      display: flex;
+      align-items: center;
+      margin: 18px 0;
+      position: relative;
+      animation: slideInLeft 0.6s ease-out;
+    }
+    .timeline-item:nth-child(1) { animation-delay: 0.1s; }
+    .timeline-item:nth-child(2) { animation-delay: 0.2s; }
+    .timeline-item:nth-child(3) { animation-delay: 0.3s; }
+    .timeline-item:nth-child(4) { animation-delay: 0.4s; }
+    .timeline-dot {
+      font-size: 1.8rem;
+      margin-right: 20px;
+      min-width: 50px;
+      text-align: center;
+      animation: bounce 2s infinite;
+    }
+    .timeline-content {
+      background: rgba(255, 255, 255, 0.1);
+      padding: 15px 20px;
+      border-radius: 12px;
+      flex: 1;
+      border-left: 4px solid #ff6b6b;
+      transition: all 0.3s;
+      box-shadow: 0 4px 15px rgba(255, 107, 107, 0.1);
+    }
+    .timeline-content:hover {
+      transform: translateX(10px);
+      box-shadow: 0 8px 25px rgba(255, 107, 107, 0.2);
+      border-left-color: #14F195;
+    }
+    .timeline-content strong {
+      color: #ff6b6b;
+      display: block;
+      margin-bottom: 8px;
+      font-size: 1.1rem;
+    }
+    .timeline-content p {
+      margin: 0;
+      font-size: 0.95rem;
+      color: #e0e0ff;
+      line-height: 1.6;
+    }
+    
+    /* 新增动画 */
+    @keyframes slideInLeft {
+      from {
+        opacity: 0;
+        transform: translateX(-50px);
+      }
+      to {
+        opacity: 1;
+        transform: translateX(0);
+      }
+    }
+    
+    @keyframes bounce {
+      0%, 20%, 50%, 80%, 100% {
+        transform: translateY(0);
+      }
+      40% {
+        transform: translateY(-10px);
+      }
+      60% {
+        transform: translateY(-5px);
+      }
+    }
+    
+    .solana-logo {
+      width: 60px;
+      height: 60px;
+      background: linear-gradient(45deg, #9945FF, #14F195);
+      border-radius: 50%;
+      display: inline-block;
+      margin: 0 10px;
+      animation: pulse 2s infinite;
+    }
+    .lottery-icon {
+      font-size: 3rem;
+      margin: 20px;
+      animation: float 2s ease-in-out infinite;
+    }
+    .nav-dots {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 12px;
+      background: rgba(0,0,0,0.3);
+      padding: 10px 20px;
+      border-radius: 25px;
+      backdrop-filter: blur(10px);
+    }
+    .dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #444;
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+    .dot.active {
+      background: #14F195;
+      box-shadow: 0 0 10px rgba(20, 241, 149, 0.5);
+    }
+    .progress-bar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 3px;
+      background: linear-gradient(90deg, #9945FF, #14F195);
+      transition: width 0.3s;
+      z-index: 1000;
+    }
+    .page-counter {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      background: rgba(0,0,0,0.5);
+      padding: 8px 15px;
+      border-radius: 20px;
+      font-size: 0.9rem;
+      backdrop-filter: blur(10px);
+    }
+    
+    /* 动态背景特效样式 */
+     .background-animation {
+       position: fixed;
+       top: 0;
+       left: 0;
+       width: 100%;
+       height: 100%;
+       pointer-events: none;
+       z-index: -1;
+       overflow: hidden;
+       will-change: transform;
+     }
+     
+     /* 星空背景 */
+     .stars {
+       position: absolute;
+       width: 100%;
+       height: 100%;
+       background: transparent;
+       will-change: opacity;
+     }
+     .stars::before,
+     .stars::after {
+       content: '';
+       position: absolute;
+       width: 2px;
+       height: 2px;
+       background: #fff;
+       border-radius: 50%;
+       box-shadow: 
+         20px 30px #fff, 40px 70px #fff, 90px 40px #fff, 130px 80px #fff,
+         160px 30px #fff, 200px 90px #fff, 240px 50px #fff, 280px 120px #fff,
+         320px 80px #fff, 360px 40px #fff, 400px 110px #fff, 440px 70px #fff,
+         480px 100px #fff, 520px 60px #fff, 560px 140px #fff, 600px 90px #fff,
+         640px 50px #fff, 680px 130px #fff, 720px 80px #fff, 760px 40px #fff,
+         800px 120px #fff, 840px 70px #fff, 880px 100px #fff, 920px 60px #fff,
+         960px 140px #fff, 1000px 90px #fff, 1040px 50px #fff, 1080px 130px #fff,
+         1120px 80px #fff, 1160px 40px #fff, 1200px 120px #fff, 1240px 70px #fff,
+         50px 150px #fff, 100px 200px #fff, 150px 250px #fff, 200px 300px #fff,
+         250px 350px #fff, 300px 400px #fff, 350px 450px #fff, 400px 500px #fff,
+         450px 550px #fff, 500px 600px #fff, 550px 650px #fff, 600px 700px #fff,
+         650px 750px #fff, 700px 800px #fff, 750px 850px #fff, 800px 900px #fff;
+       animation: twinkle 4s infinite;
+       will-change: opacity;
+     }
+     .stars::after {
+       animation-delay: 2s;
+       box-shadow: 
+         70px 50px #00d4ff, 120px 100px #00d4ff, 170px 150px #00d4ff, 220px 200px #00d4ff,
+         270px 250px #00d4ff, 320px 300px #00d4ff, 370px 350px #00d4ff, 420px 400px #00d4ff,
+         470px 450px #00d4ff, 520px 500px #00d4ff, 570px 550px #00d4ff, 620px 600px #00d4ff,
+         670px 650px #00d4ff, 720px 700px #00d4ff, 770px 750px #00d4ff, 820px 800px #00d4ff,
+         30px 80px #14f195, 80px 130px #14f195, 130px 180px #14f195, 180px 230px #14f195,
+         230px 280px #14f195, 280px 330px #14f195, 330px 380px #14f195, 380px 430px #14f195,
+         430px 480px #14f195, 480px 530px #14f195, 530px 580px #14f195, 580px 630px #14f195;
+     }
+     
+     /* 浮动粒子 */
+     .floating-particles {
+       position: absolute;
+       width: 100%;
+       height: 100%;
+       will-change: transform;
+     }
+     .floating-particles::before,
+     .floating-particles::after {
+       content: '';
+       position: absolute;
+       width: 4px;
+       height: 4px;
+       background: radial-gradient(circle, #9945ff 0%, transparent 70%);
+       border-radius: 50%;
+       animation: float-up 8s infinite linear;
+       will-change: transform, opacity;
+     }
+     .floating-particles::before {
+       left: 10%;
+       animation-delay: 0s;
+       box-shadow: 
+         100px 0 #9945ff, 200px 0 #14f195, 300px 0 #00d4ff,
+         400px 0 #9945ff, 500px 0 #14f195, 600px 0 #00d4ff,
+         700px 0 #9945ff, 800px 0 #14f195, 900px 0 #00d4ff,
+         1000px 0 #9945ff, 1100px 0 #14f195, 1200px 0 #00d4ff;
+     }
+     .floating-particles::after {
+       left: 20%;
+       animation-delay: 4s;
+       box-shadow: 
+         150px 0 #14f195, 250px 0 #00d4ff, 350px 0 #9945ff,
+         450px 0 #14f195, 550px 0 #00d4ff, 650px 0 #9945ff,
+         750px 0 #14f195, 850px 0 #00d4ff, 950px 0 #9945ff,
+         1050px 0 #14f195, 1150px 0 #00d4ff;
+     }
+     
+     /* 渐变光球 */
+     .gradient-orbs {
+       position: absolute;
+       width: 100%;
+       height: 100%;
+       will-change: transform;
+     }
+     .gradient-orbs::before,
+     .gradient-orbs::after {
+       content: '';
+       position: absolute;
+       border-radius: 50%;
+       filter: blur(40px);
+       animation: drift 12s infinite ease-in-out;
+       will-change: transform;
+     }
+     .gradient-orbs::before {
+       width: 200px;
+       height: 200px;
+       background: radial-gradient(circle, rgba(153, 69, 255, 0.3) 0%, transparent 70%);
+       top: 20%;
+       left: 10%;
+       animation-delay: 0s;
+     }
+     .gradient-orbs::after {
+       width: 150px;
+       height: 150px;
+       background: radial-gradient(circle, rgba(20, 241, 149, 0.3) 0%, transparent 70%);
+       top: 60%;
+       right: 15%;
+       animation-delay: 6s;
+     }
+     
+     /* 性能优化的动画关键帧 */
+     @keyframes twinkle {
+       0%, 100% { opacity: 0.3; }
+       50% { opacity: 1; }
+     }
+     
+     @keyframes float-up {
+       0% {
+         transform: translateY(100vh) rotate(0deg);
+         opacity: 0;
+       }
+       10% {
+         opacity: 1;
+       }
+       90% {
+         opacity: 1;
+       }
+       100% {
+         transform: translateY(-100px) rotate(360deg);
+         opacity: 0;
+       }
+     }
+     
+     @keyframes drift {
+       0%, 100% {
+         transform: translate(0, 0) scale(1);
+       }
+       25% {
+         transform: translate(30px, -30px) scale(1.1);
+       }
+       50% {
+         transform: translate(-20px, 20px) scale(0.9);
+       }
+       75% {
+         transform: translate(40px, 10px) scale(1.05);
+       }
+     }
+     
+     /* 响应式优化 */
+     @media (max-width: 768px) {
+       .floating-particles::before,
+       .floating-particles::after {
+         animation-duration: 10s;
+       }
+       .gradient-orbs::before {
+         width: 120px;
+         height: 120px;
+       }
+       .gradient-orbs::after {
+         width: 100px;
+         height: 100px;
+       }
+     }
+     
+     /* 减少动画在低性能设备上的影响 */
+     @media (prefers-reduced-motion: reduce) {
+       .background-animation * {
+         animation-duration: 0.01ms !important;
+         animation-iteration-count: 1 !important;
+         transition-duration: 0.01ms !important;
+       }
+     }
+  </style>
+</head>
+<body>
+  <!-- 动态背景特效 -->
+  <div class="background-animation">
+    <div class="stars"></div>
+    <div class="floating-particles"></div>
+    <div class="gradient-orbs"></div>
+  </div>
+  
+  <div class="progress-bar" id="progressBar"></div>
+  <div class="page-counter" id="pageCounter">1 / 9</div>
+
+  <!-- 第1页：封面页 -->
+  <div class="page active" id="page1">
+    <div class="lottery-icon">🎰</div>
+    <div class="solana-logo"></div>
+    <h1>Solana Mini Lottery</h1>
+    <p class="subtitle">Solana Mini Lottery社区驱动的链上彩票项目</p>
+    <p>基于 <span class="highlight">Solana + Pump.fun Ascend</span></p>
+    <p><span class="highlight">持有即参与</span> • <span class="highlight">100% 透明</span> • <span class="highlight">自动开奖</span></p>
+    <div class="lottery-icon">💎</div>
+    <button class="btn" onclick="goTo(2)">开始了解</button>
+  </div>
+
+  <!-- 第2页：问题 - 传统彩票的痛点 -->
+  <div class="page" id="page2">
+    <h2>❌ 传统彩票的痛点</h2>
+    <div class="feature-box">
+      <strong class="problem">🔒 不透明</strong>
+      <p>开奖黑箱操作，结果无法验证，用户只能盲目信任</p>
+    </div>
+    <div class="feature-box">
+      <strong class="problem">🚪 门槛高</strong>
+      <p>需要主动购买、注册账户，参与流程复杂</p>
+    </div>
+    <div class="feature-box">
+      <strong class="problem">🏢 中心化</strong>
+      <p>平台完全掌控资金与规则，用户权益无保障</p>
+    </div>
+    <div style="margin-top: 30px;">
+      <p class="highlight">💡 区块链能解决这些问题吗？</p>
+    </div>
+    <button class="btn" onclick="goTo(3)">看解决方案</button>
+  </div>
+
+  <!-- 第3页：解决方案 -->
+  <div class="page" id="page3">
+    <h2>✅ Mini Lottery 解决方案</h2>
+    <div class="feature-box">
+      <strong class="solution">🎯 持有即参与</strong>
+      <p>无需购买彩票，交易/持有 $MLottery 自动入池</p>
+    </div>
+    <div class="feature-box">
+      <strong class="solution">🔍 100% 链上透明</strong>
+      <p>参与者、奖池、开奖全程可验证，无黑箱操作</p>
+    </div>
+    <div class="feature-box">
+      <strong class="solution">🤝 社区驱动 + 自动化</strong>
+      <p>无管理员，规则写入智能合约，完全去中心化</p>
+    </div>
+    <div class="feature-box">
+      <strong class="solution">🔗 无缝融入 Meme 生态</strong>
+      <p>基于 Solana + Pump.fun Ascend，天然社区属性</p>
+    </div>
+    <button class="btn" onclick="goTo(4)">核心机制</button>
+  </div>
+
+  <!-- 第4页：核心机制 -->
+  <div class="page" id="page4">
+    <h2>⚙️ 核心机制流程</h2>
+    <div class="flow-step">
+      <strong>1️⃣ 用户交易 $MLottery</strong>
+      <p>任何买入/卖出操作都会触发参与机制</p>
+    </div>
+    <div class="flow-step">
+      <strong>2️⃣ 费用自动分配</strong>
+      <p>70% 创建者费用 → 奖池累积<br>30% → 基础设施维护</p>
+    </div>
+    <div class="flow-step">
+      <strong>3️⃣ 每周快照持有者</strong>
+      <p>系统自动记录所有持有者，按余额加权参与</p>
+    </div>
+    
+    <!-- Switchboard VRF 算法流程图 -->
+    <div class="vrf-section">
+      <h3 style="color: #00d4ff; margin: 20px 0 15px 0;">🎲 Switchboard VRF 开奖算法</h3>
+      <div class="vrf-flow">
+        <div class="vrf-step">
+          <div class="vrf-icon">🔐</div>
+          <strong>VRF 请求</strong>
+          <p>智能合约向 Switchboard Oracle 发起随机数请求</p>
+        </div>
+        <div class="vrf-arrow">→</div>
+        <div class="vrf-step">
+          <div class="vrf-icon">🌐</div>
+          <strong>Oracle 网络</strong>
+          <p>多个独立节点使用私钥生成可验证随机数</p>
+        </div>
+        <div class="vrf-arrow">→</div>
+        <div class="vrf-step">
+          <div class="vrf-icon">✅</div>
+          <strong>链上验证</strong>
+          <p>智能合约验证随机数的密码学证明</p>
+        </div>
+        <div class="vrf-arrow">→</div>
+        <div class="vrf-step">
+          <div class="vrf-icon">🎯</div>
+          <strong>确定中奖者</strong>
+          <p>基于随机数和持有权重计算最终获奖地址</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- 开奖流程详细图 -->
+    <div class="lottery-process">
+      <h3 style="color: #ff6b6b; margin: 20px 0 15px 0;">🏆 自动开奖流程</h3>
+      <div class="process-timeline">
+        <div class="timeline-item">
+          <div class="timeline-dot">📊</div>
+          <div class="timeline-content">
+            <strong>持有者快照</strong>
+            <p>每周日 UTC 00:00 自动记录所有持有者余额</p>
+          </div>
+        </div>
+        <div class="timeline-item">
+          <div class="timeline-dot">🎲</div>
+          <div class="timeline-content">
+            <strong>VRF 随机数生成</strong>
+            <p>Switchboard Oracle 生成不可预测的随机种子</p>
+          </div>
+        </div>
+        <div class="timeline-item">
+          <div class="timeline-dot">⚖️</div>
+          <div class="timeline-content">
+            <strong>加权随机选择</strong>
+            <p>持有量越多，中奖概率越高（线性关系）</p>
+          </div>
+        </div>
+        <div class="timeline-item">
+          <div class="timeline-dot">💰</div>
+          <div class="timeline-content">
+            <strong>奖金自动发放</strong>
+            <p>中奖者钱包自动接收奖池 SOL，无需手动领取</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <p class="highlight" style="font-size: 1.3rem; margin-top: 20px;">
+      "完全透明 • 可验证 • 无法操控" 🔒
+    </p>
+    <button class="btn" onclick="goTo(5)">代币经济</button>
+  </div>
+
+  <!-- 第5页：代币经济模型 -->
+  <div class="page" id="page5">
+    <h2>💰 代币经济模型</h2>
+    <div class="feature-box">
+      <strong>📊 总供应量</strong>
+      <p>100% 社区分配，无预售、无团队预留</p>
+    </div>
+    <div class="feature-box">
+      <strong>💸 交易费用实时分配</strong>
+      <p>• 70% → 奖池累积（动态增长）<br>• 30% → 基础设施运营</p>
+    </div>
+    <div class="feature-box">
+      <strong>🔒 60% 锁仓机制</strong>
+      <p>用于长期稳定性保障，120个月线性释放</p>
+    </div>
+    <div class="feature-box">
+      <strong>🔥 通缩机制</strong>
+      <p>每次开奖销毁 1% 奖池代币，长期价值递增</p>
+    </div>
+    <p class="highlight">真正的社区项目，公平分配 ⚖️</p>
+    <button class="btn" onclick="goTo(6)">技术优势</button>
+  </div>
+
+  <!-- 第6页：为什么选择 Solana + Pump.fun -->
+  <div class="page" id="page6">
+    <h2>🚀 为什么选择 Solana + Pump.fun？</h2>
+    <div class="feature-box">
+      <strong>⚡ Solana 高性能</strong>
+      <p>• TPS > 1,000，支持高频交易<br>• 交易费用 < $0.01，用户友好<br>• 亚秒级确认，体验流畅</p>
+    </div>
+    <div class="feature-box">
+      <strong>🎯 Pump.fun Ascend</strong>
+      <p>• 一键发币，自动流动性管理<br>• 社区冷启动友好<br>• 已验证的成功模式</p>
+    </div>
+    <div class="feature-box">
+      <strong>🌐 成熟生态</strong>
+      <p>数百万用户习惯"交易即参与"模式<br>如 WIF、BONK 等成功案例</p>
+    </div>
+    <button class="btn" onclick="goTo(7)">技术亮点</button>
+  </div>
+
+  <!-- 第7页：技术亮点 -->
+  <div class="page" id="page7">
+    <h2>🔧 技术亮点</h2>
+    <div class="feature-box">
+      <strong>📸 链上快照</strong>
+      <p>每周自动记录持有者状态，无人工干预</p>
+    </div>
+    <div class="feature-box">
+      <strong>🎲 Switchboard VRF</strong>
+      <p>可验证随机函数，确保开奖公平性</p>
+    </div>
+    <div class="feature-box">
+      <strong>🏦 奖池 PDA 账户</strong>
+      <p>资金安全隔离，智能合约自动管理</p>
+    </div>
+    <div class="feature-box">
+      <strong>📱 前端 + 钱包集成</strong>
+      <p>Phantom/Backpack 无缝连接，实时通知</p>
+    </div>
+    <button class="btn" onclick="goTo(8)">发展路线</button>
+  </div>
+
+  <!-- 第8页：路线图 -->
+  <div class="page" id="page8">
+    <h2>🗺️ 发展路线图</h2>
+    <div class="feature-box">
+      <strong>Phase 1 - 启动阶段</strong>
+      <p>✅ 代币上线 ✅ 基础抽奖功能 ✅ 社区建立</p>
+    </div>
+    <div class="feature-box">
+      <strong>Phase 2 - 生态建设</strong>
+      <p>🔄 前端界面优化 🔄 中奖通知系统 🔄 移动端适配</p>
+    </div>
+    <div class="feature-box">
+      <strong>Phase 3 - 功能扩展</strong>
+      <p>📋 多奖池系统 📋 NFT 奖品 📋 DAO 治理</p>
+    </div>
+    <div class="feature-box">
+      <strong>Phase 4 - 全球化</strong>
+      <p>📋 跨链扩展（Wormhole）📋 多语言支持 📋 机构合作</p>
+    </div>
+    <button class="btn" onclick="goTo(9)">社区愿景</button>
+  </div>
+
+  <!-- 第9页：社区与愿景 -->
+  <div class="page" id="page9">
+    <h2>🌟 社区与愿景</h2>
+    <div style="font-size: 1.5rem; margin: 30px 0; color: #14F195;">
+      "让每一次交易都可能带来惊喜"
+    </div>
+    <div class="feature-box">
+      <strong>🎯 我们的使命</strong>
+      <p>打造最公平、最有趣、最去中心化的奖励系统</p>
+    </div>
+    <div class="feature-box">
+      <strong>🤝 邀请共建</strong>
+      <p>• 开发者：贡献代码，获得治理权<br>• 设计师：优化体验，塑造品牌<br>• 推广者：扩大影响，共享收益</p>
+    </div>
+    <div class="feature-box">
+      <strong>🚀 加入我们</strong>
+      <p>Discord • Twitter • Telegram<br>一起构建 Web3 彩票的未来</p>
+    </div>
+    <button class="btn" onclick="goTo(1)">重新开始</button>
+  </div>
+
+  <!-- 导航圆点 -->
+  <div class="nav-dots">
+    <div class="dot active" onclick="goTo(1)"></div>
+    <div class="dot" onclick="goTo(2)"></div>
+    <div class="dot" onclick="goTo(3)"></div>
+    <div class="dot" onclick="goTo(4)"></div>
+    <div class="dot" onclick="goTo(5)"></div>
+    <div class="dot" onclick="goTo(6)"></div>
+    <div class="dot" onclick="goTo(7)"></div>
+    <div class="dot" onclick="goTo(8)"></div>
+    <div class="dot" onclick="goTo(9)"></div>
+  </div>
+
+  <script>
+    let currentPage = 1;
+    const totalPages = 9;
+
+    function goTo(page) {
+      document.getElementById(`page${currentPage}`).classList.remove('active');
+      document.querySelector(`.dot:nth-child(${currentPage})`).classList.remove('active');
+      
+      currentPage = page;
+      document.getElementById(`page${currentPage}`).classList.add('active');
+      document.querySelector(`.dot:nth-child(${currentPage})`).classList.add('active');
+      
+      // 更新进度条
+      const progress = (currentPage / totalPages) * 100;
+      document.getElementById('progressBar').style.width = progress + '%';
+      
+      // 更新页面计数器
+      document.getElementById('pageCounter').textContent = `${currentPage} / ${totalPages}`;
+    }
+
+    // 支持键盘导航
+    document.addEventListener('keydown', e => {
+      if (e.key === 'ArrowLeft' && currentPage > 1) goTo(currentPage - 1);
+      if (e.key === 'ArrowRight' && currentPage < totalPages) goTo(currentPage + 1);
+      if (e.key === 'Home') goTo(1);
+      if (e.key === 'End') goTo(totalPages);
+      if (e.key === ' ') {
+        e.preventDefault();
+        if (currentPage < totalPages) goTo(currentPage + 1);
+      }
+    });
+
+    // 支持左右滑动
+    let startX = 0;
+    document.addEventListener('touchstart', e => startX = e.touches[0].clientX);
+    document.addEventListener('touchend', e => {
+      const endX = e.changedTouches[0].clientX;
+      const diff = startX - endX;
+      if (Math.abs(diff) > 50) {
+        if (diff > 0 && currentPage < totalPages) goTo(currentPage + 1);
+        if (diff < 0 && currentPage > 1) goTo(currentPage - 1);
+      }
+    });
+
+    // 自动播放功能
+    let autoPlay = false;
+    let autoPlayInterval;
+    
+    function toggleAutoPlay() {
+      autoPlay = !autoPlay;
+      if (autoPlay) {
+        autoPlayInterval = setInterval(() => {
+          const nextPage = currentPage < totalPages ? currentPage + 1 : 1;
+          goTo(nextPage);
+        }, 4000);
+      } else {
+        clearInterval(autoPlayInterval);
+      }
+    }
+
+    // 双击切换自动播放
+    document.addEventListener('dblclick', toggleAutoPlay);
+
+    // 动态特效增强功能（性能优化版本）
+    function createRandomParticle() {
+      const particle = document.createElement('div');
+      particle.style.cssText = `
+        position: fixed;
+        width: ${Math.random() * 4 + 2}px;
+        height: ${Math.random() * 4 + 2}px;
+        background: ${['#9945ff', '#14f195', '#00d4ff'][Math.floor(Math.random() * 3)]};
+        border-radius: 50%;
+        left: ${Math.random() * window.innerWidth}px;
+        top: ${window.innerHeight}px;
+        pointer-events: none;
+        z-index: -1;
+        opacity: 0.7;
+        filter: blur(1px);
+        will-change: transform, opacity;
+      `;
+      
+      document.body.appendChild(particle);
+      
+      const duration = Math.random() * 3000 + 2000;
+      const animation = particle.animate([
+        { transform: 'translateY(0) rotate(0deg)', opacity: 0 },
+        { transform: `translateY(-${window.innerHeight + 100}px) rotate(360deg)`, opacity: 0.7 },
+        { transform: `translateY(-${window.innerHeight + 200}px) rotate(720deg)`, opacity: 0 }
+      ], {
+        duration: duration,
+        easing: 'linear'
+      });
+      
+      animation.onfinish = () => {
+        if (particle.parentNode) {
+          particle.parentNode.removeChild(particle);
+        }
+      };
+    }
+
+    // 页面切换时创建粒子效果（优化版本）
+    const originalGoTo = goTo;
+    goTo = function(page) {
+      // 创建页面切换粒子效果
+      for (let i = 0; i < 8; i++) {
+        setTimeout(() => createRandomParticle(), i * 50);
+      }
+      originalGoTo(page);
+    };
+
+    // 鼠标移动时的光标跟随效果（节流优化）
+    let mouseTrailTimeout;
+    document.addEventListener('mousemove', (e) => {
+      if (mouseTrailTimeout) return;
+      
+      mouseTrailTimeout = setTimeout(() => {
+        // 创建光标跟随粒子
+        if (Math.random() < 0.2) {
+          const trail = document.createElement('div');
+          trail.style.cssText = `
+            position: fixed;
+            width: 4px;
+            height: 4px;
+            background: radial-gradient(circle, rgba(20, 241, 149, 0.8) 0%, transparent 70%);
+            border-radius: 50%;
+            left: ${e.clientX - 2}px;
+            top: ${e.clientY - 2}px;
+            pointer-events: none;
+            z-index: 999;
+            will-change: opacity, transform;
+          `;
+          
+          document.body.appendChild(trail);
+          
+          const animation = trail.animate([
+            { opacity: 0.8, transform: 'scale(1)' },
+            { opacity: 0, transform: 'scale(0.3)' }
+          ], {
+            duration: 600,
+            easing: 'ease-out'
+          });
+          
+          animation.onfinish = () => {
+            if (trail.parentNode) {
+              trail.parentNode.removeChild(trail);
+            }
+          };
+        }
+        
+        mouseTrailTimeout = null;
+      }, 16); // 约60fps
+    });
+
+    // 定期创建随机粒子（降低频率以优化性能）
+    setInterval(createRandomParticle, 2500);
+
+    // 初始化进度条
+    goTo(1);
+  </script>
+</body>
+</html>
